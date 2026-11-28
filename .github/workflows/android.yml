@@ -2,9 +2,9 @@ name: Android CI
 
 on:
   push:
-    branches: [ "nonJavaStuff" ]
+    branches: [ "main" ]
   pull_request:
-    branches: [ "nonJavaStuff" ]
+    branches: [ "main" ]
 
 jobs:
   build:
