@@ -13,6 +13,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -1239,7 +1240,14 @@ public class SDActivity extends AppCompatActivity {
             editText.setText(tn);
         }
         editText.setOnFocusChangeListener(editFocusListener);
-        editText.setOnTouchListener(new EditTouchListener((SDActivity) myActivity, editText));
+        // EditText absolute and relative drawable arrays are the different sets, are not synchronized in onCreate() yet
+        // and, depending on LTR/RTL layout direction, one of them can return array of nulls.
+        // It's possible to make 1 frame delay to wait for layout as for spinners, but it's faster to check both arrays
+        Drawable[] ed = editText.getCompoundDrawables();
+        Drawable[] edr = editText.getCompoundDrawablesRelative();
+        if (ed[2] != null || edr[2] != null || ed[0] != null || edr[0] != null) {  // using onTouchListener only when EditText has right / left buttons
+            editText.setOnTouchListener(new EditTouchListener((SDActivity) myActivity, editText));
+        }
     }
 
     final private View.OnFocusChangeListener editFocusListener = (v, hasFocus) -> {
@@ -1267,17 +1275,18 @@ public class SDActivity extends AppCompatActivity {
                 @Override
                 public boolean onSingleTapConfirmed(@NonNull MotionEvent event) {
                     int iconWidth;
-                    if (v.getCompoundDrawables()[2] != null) {
+                    Drawable[] ed = v.getCompoundDrawables();
+                    if (ed[2] != null) {
                         // right side button
-                        iconWidth = v.getCompoundDrawables()[2].getBounds().width();
+                        iconWidth = ed[2].getBounds().width();
                         if (event.getRawX() >= (v.getRight() - iconWidth - v.getPaddingEnd())) {
                             myActivity.updEditAndPref(v, "");
                             v.performClick();
                             return true;
                         } else {
-                            if (v.getCompoundDrawables()[0] != null) {
+                            if (ed[0] != null) {
                                 // left side button
-                                iconWidth = v.getCompoundDrawables()[0].getBounds().width();
+                                iconWidth = ed[0].getBounds().width();
                                 if (event.getRawX() <= (v.getLeft() + iconWidth + v.getPaddingLeft())) {
                                     FileSelector.actionForFileSelector actionToBeExecuted = new action(myActivity, v, myActivity.sdWorkPath.length() + 1);
                                     FileSelector fsel = new FileSelector(myActivity, -1, ".safetensors|.gguf", "");
