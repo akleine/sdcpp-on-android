@@ -21,8 +21,8 @@ Download these safetensors or ckpt files using your favorite web browser and sto
 * Grant permissions: Confirm the required storage permissions (see Security & Privacy Note below).
 
 * Generate an image in three steps
-The generated image files (ext is one of JPG, PNG or WEBP) are saved in 'Download' folder, called outputXXXXXXXXXX.ext , where XXXXXXXXXX is the Unix timestamp of when the generation started. Also a log file is written, called outputXXXXXXXXXX.ext.log.txt.
-Additionally a script file (outputXXXXXXXXXX.ext.sh) is written, useful for subsequent repetitions of the process.
+The generated image files (ext is one of JPG, PNG or WEBP) are saved in 'Download' folder, called outputXXXXXXXXXX.ext , where XXXXXXXXXX is the Unix timestamp of when the generation started, but you can change the filename by using the ```--output``` option inside the ```additional options:``` field.
+Also a log file is written, called outputXXXXXXXXXX.ext.log.txt. Additionally a script file (outputXXXXXXXXXX.ext.sh) is written. This is useful for subsequent repetitions of the process either in Termux or here inside the app, after loading it via the ```LOAD PARAMS FROM SCRIPT``` button.
     
 ### Example: Generate an SDXS image (within seconds)
 
