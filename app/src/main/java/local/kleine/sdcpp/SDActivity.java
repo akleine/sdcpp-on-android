@@ -13,6 +13,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -1239,7 +1240,14 @@ public class SDActivity extends AppCompatActivity {
             editText.setText(tn);
         }
         editText.setOnFocusChangeListener(editFocusListener);
-        editText.setOnTouchListener(editTouchListener);
+        // EditText absolute and relative drawable arrays are the different sets, are not synchronized in onCreate() yet
+        // and, depending on LTR/RTL layout direction, one of them can return array of nulls.
+        // It's possible to make 1 frame delay to wait for layout as for spinners, but it's faster to check both arrays
+        Drawable[] ed = editText.getCompoundDrawables();
+        Drawable[] edr = editText.getCompoundDrawablesRelative();
+        if (ed[2] != null || edr[2] != null || ed[0] != null || edr[0] != null) {  // using onTouchListener only when EditText has right / left buttons
+            editText.setOnTouchListener(new EditTouchListener((SDActivity) myActivity, editText));
+        }
     }
 
     final private View.OnFocusChangeListener editFocusListener = (v, hasFocus) -> {
@@ -1259,32 +1267,47 @@ public class SDActivity extends AppCompatActivity {
         }
     }
 
-    final private View.OnTouchListener editTouchListener = (v, event) -> {
-        if (event.getAction() == MotionEvent.ACTION_UP) {
-            v.performClick();
-            int iconWidth;
-            if (((EditText) v).getCompoundDrawables()[2] != null) {
-                // right side button
-                iconWidth = ((EditText) v).getCompoundDrawables()[2].getBounds().width();
-                if (event.getRawX() >= (v.getRight() - iconWidth - (v).getPaddingEnd())) {
-                    updEditAndPref((EditText) v, "");
-                    return true;
-                } else {
-                    if (((EditText) v).getCompoundDrawables()[0] != null) {
-                        // left side button
-                        iconWidth = ((EditText) v).getCompoundDrawables()[0].getBounds().width();
-                        if (event.getRawX() <= (v.getLeft() + iconWidth + (v).getPaddingLeft())) {
-                            FileSelector.actionForFileSelector actionToBeExecuted = new action(this, (EditText) v, sdWorkPath.length() + 1);
-                            FileSelector fsel = new FileSelector(this, -1, ".safetensors|.gguf", "");
-                            fsel.recursiveFolderBrowser(new File(sdWorkPath), actionToBeExecuted);
+    private final static class EditTouchListener implements View.OnTouchListener {
+        final GestureDetector clickDetector;
+
+        EditTouchListener(@NonNull SDActivity myActivity, @NonNull EditText v) {
+            clickDetector = new GestureDetector(myActivity, new GestureDetector.SimpleOnGestureListener() {
+                @Override
+                public boolean onSingleTapConfirmed(@NonNull MotionEvent event) {
+                    int iconWidth;
+                    Drawable[] ed = v.getCompoundDrawables();
+                    if (ed[2] != null) {
+                        // right side button
+                        iconWidth = ed[2].getBounds().width();
+                        if (event.getRawX() >= (v.getRight() - iconWidth - v.getPaddingEnd())) {
+                            myActivity.updEditAndPref(v, "");
+                            v.performClick();
                             return true;
+                        } else {
+                            if (ed[0] != null) {
+                                // left side button
+                                iconWidth = ed[0].getBounds().width();
+                                if (event.getRawX() <= (v.getLeft() + iconWidth + v.getPaddingLeft())) {
+                                    FileSelector.actionForFileSelector actionToBeExecuted = new action(myActivity, v, myActivity.sdWorkPath.length() + 1);
+                                    FileSelector fsel = new FileSelector(myActivity, -1, ".safetensors|.gguf", "");
+                                    fsel.recursiveFolderBrowser(new File(myActivity.sdWorkPath), actionToBeExecuted);
+                                    v.performClick();
+                                    return true;
+                                }
+                            }
                         }
                     }
+                    return false;
                 }
-            }
+            });
         }
-        return false;
-    };
+
+        @SuppressLint("ClickableViewAccessibility")
+        @Override
+        public boolean onTouch(View v, MotionEvent event) {
+            return clickDetector.onTouchEvent(event);
+        }
+    }
 
     public static class action implements FileSelector.actionForFileSelector {
         private final SDActivity myActivity;
