@@ -81,7 +81,7 @@ public class SDActivity extends AppCompatActivity {
             SPINSEL_EXTENSION = 3,
             SPINSEL_QUANTIZER = 4;
     // spinner selection cache, indexes should correspond SPINSEL_*
-    private final String[] spinSel =  new String[]{
+    private final String[] spinSel = new String[]{
             "",
             null,
             null,
@@ -421,11 +421,11 @@ public class SDActivity extends AppCompatActivity {
         // textviews
         TextView loraPathView = findViewById(R.id.lorapath);
         loraPathView.setText(helperPath);  // filled by listFilesRecursively()
-        if (!taesdModel.isEmpty()) {
+        if (!taesdModel.isEmpty()) {  // filled by listFilesRecursively()
             TextView taesdview = findViewById(R.id.taesdmodel);
             taesdview.setText(taesdModel.substring(taesdModel.lastIndexOf('/') + 1) + "  (in lora path)");
         }
-        if (!taesdXLModel.isEmpty()) {
+        if (!taesdXLModel.isEmpty()) {  // filled by listFilesRecursively()
             TextView taesdXLview = findViewById(R.id.taesdXLmodel);
             taesdXLview.setText(taesdXLModel.substring(taesdXLModel.lastIndexOf('/') + 1) + "  (in lora path)");
         }
@@ -619,6 +619,7 @@ public class SDActivity extends AppCompatActivity {
             return true;
         });
 
+//      /* uncomment this line for testing
         // overriding user choices when it's impossible to use old settings
         if (fileList.isEmpty()) {
             submitButton.setEnabled(false);
@@ -655,6 +656,7 @@ public class SDActivity extends AppCompatActivity {
                 gpuchecker.setChecked(false);  // skipping unneccessary switching
             gpuchecker.setEnabled(false);
         }
+        //*/
     }
 
     @NonNull
@@ -689,10 +691,9 @@ public class SDActivity extends AppCompatActivity {
 
     public void subFinished(int exitcode, final String msg) {
         runOnUiThread(() -> {
-            /* When subFinished() is called from sdIOThread constructor,
-            ** sd_thread field should still be null.
-            ** Creating a local copy to avoid race condition
-            */
+            // When subFinished() is called from sdIOThread constructor,
+            // sd_thread field should still be null.
+            // Creating a local copy to avoid race condition
             final sdIOThread thread = sd_thread;
             File file = (thread == null) ? null : new File(thread.outputImagePath);
             if (exitcode == 0 && file != null && file.exists()) {
@@ -855,7 +856,8 @@ public class SDActivity extends AppCompatActivity {
 // and needed only if ConcurrentModificationException
 // or IndexOutOfBoundsException exceptions occur.
 // They should not happen because stdout read cycle
-// waits for readline() and has enough time to copy values to logList
+// waits for readline() and logList has enough time to copy values
+// before outputArrayList changes
 //            synchronized (sd_thread.outputArrayList) {
             int countA = logList.size();
             int countL = sd_thread.outputArrayList.size();
@@ -1107,8 +1109,7 @@ public class SDActivity extends AppCompatActivity {
         String to = item == null ? "" : item.toString();
         String tn = vm.getPrefString(key, to);
         if (!tn.equals(to)) {
-            spinner.post(() ->  // calling strictly in same queue before postFrameCallback
-                    selectSpinnerString(spinner, tn));
+            selectSpinnerString(spinner, tn);
         }
         // Setting a listener after selection was completed to not modify other settings.
         // The spinner listener will be called after repaint, therefore delaying for 1 screen frame
@@ -1189,8 +1190,7 @@ public class SDActivity extends AppCompatActivity {
         boolean current = checkBox.isChecked();
         boolean needed = vm.prefKeyExist(key) ? vm.getPrefBoolean(key, current) : initValue;
         if (current != needed) {
-            checkBox.post(() ->  // calling strictly in same queue before postFrameCallback
-                    checkBox.setChecked(needed));
+            checkBox.setChecked(needed);
         }
         // Setting a listener after a switching to not modify other settings.
         // Delaying for 1 screen frame to make sure that the switching was completed
