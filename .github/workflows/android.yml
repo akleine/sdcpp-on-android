@@ -36,10 +36,14 @@ jobs:
           name: app
           path: app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Get short commit SHA
+        id: commit
+        run: echo "short=$(git rev-parse --short=7 HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Create GitHub Release
         if: github.event_name == 'workflow_dispatch'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: daily-${{ github.run_number }}
-          name: APK build ${{ github.run_number }}
+          tag_name: apk-build-${{ github.run_number }}-${{ steps.commit.outputs.short }}
+          name: APK build ${{ github.run_number }}-${{ steps.commit.outputs.short }}
           files: app/build/outputs/apk/debug/app-debug.apk
