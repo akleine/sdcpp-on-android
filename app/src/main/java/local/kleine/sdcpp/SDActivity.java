@@ -1015,6 +1015,43 @@ public class SDActivity extends AppCompatActivity {
             runOnUiThread(() -> Toast.makeText(myActivity, info + "\n" + process, Toast.LENGTH_SHORT).show());
     }
 
+
+    // pairs id-key, should correspond SDViewModel.prefsKey*
+    final private static Map<Integer, String> prefsMap = new HashMap<>();
+
+    static {
+        // edittexts
+        prefsMap.put(R.id.stringprompt, SDViewModel.prefsKeyPrompt);
+        prefsMap.put(R.id.stringnegprompt, SDViewModel.prefsKeyNegPrompt);
+        prefsMap.put(R.id.stringopt, SDViewModel.prefsKeyOptions);
+        prefsMap.put(R.id.stringt5xxl, SDViewModel.prefsKeyT5xxl);
+        prefsMap.put(R.id.stringllm, SDViewModel.prefsKeyLlm);
+        prefsMap.put(R.id.stringclip_l, SDViewModel.prefsKeyClip_l);
+        prefsMap.put(R.id.stringvae, SDViewModel.prefsKeyVae);
+        prefsMap.put(R.id.stringsteps, SDViewModel.prefsKeySteps);
+        prefsMap.put(R.id.stringseed, SDViewModel.prefsKeySeed);
+        prefsMap.put(R.id.stringwidth, SDViewModel.prefsKeyWidth);
+        prefsMap.put(R.id.stringheight, SDViewModel.prefsKeyHeight);
+        prefsMap.put(R.id.stringcfgscale, SDViewModel.prefsKeyCfgScale);
+
+        // checkboxes
+        prefsMap.put(R.id.usegpu, SDViewModel.prefsKeyGpu);
+        prefsMap.put(R.id.embeddchecker, SDViewModel.prefsKeyEmbed);
+        prefsMap.put(R.id.taesdchecker, SDViewModel.prefsKeyTaesd);
+        prefsMap.put(R.id.taesdXLchecker, SDViewModel.prefsKeyTaesdXL);
+        prefsMap.put(R.id.writecmdchecker, SDViewModel.prefsKeyCmd);
+        prefsMap.put(R.id.writelogchecker, SDViewModel.prefsKeyLog);
+        prefsMap.put(R.id.vaetiling, SDViewModel.prefsKeyVaeTiling);
+        prefsMap.put(R.id.convdirect, SDViewModel.prefsKeyConvDirect);
+
+        // spinners
+        prefsMap.put(R.id.model_spinner, SDViewModel.prefsKeyModel);
+        prefsMap.put(R.id.sampler_spinner, SDViewModel.prefsKeySampler);
+        prefsMap.put(R.id.scheduler_spinner, SDViewModel.prefsKeyScheduler);
+        prefsMap.put(R.id.ext_spinner, SDViewModel.prefsKeyExt);
+        prefsMap.put(R.id.quant_spinner, SDViewModel.prefsKeyQuant);
+    }
+
     TextWatcher createTextWatcher() {
         return new TextWatcher() {
             @Override
@@ -1077,7 +1114,7 @@ public class SDActivity extends AppCompatActivity {
             } else if (parent.getId() == R.id.quant_spinner) {
                 spinSel[SPINSEL_QUANTIZER] = quant_spinner.getSelectedItem().toString();
             }
-            String key = spinnersMap.get(parent.getId());
+            String key = prefsMap.get(parent.getId());
             if (key != null) {
                 vm.setPrefString(key, parent.getSelectedItem().toString());  // spinner item cannot be null when selected
             }
@@ -1088,16 +1125,6 @@ public class SDActivity extends AppCompatActivity {
         }
     };
 
-    final private static Map<Integer, String> spinnersMap = new HashMap<>();
-
-    static {
-        spinnersMap.put(R.id.model_spinner, SDViewModel.prefsKeyModel);
-        spinnersMap.put(R.id.sampler_spinner, SDViewModel.prefsKeySampler);
-        spinnersMap.put(R.id.scheduler_spinner, SDViewModel.prefsKeyScheduler);
-        spinnersMap.put(R.id.ext_spinner, SDViewModel.prefsKeyExt);
-        spinnersMap.put(R.id.quant_spinner, SDViewModel.prefsKeyQuant);
-    }
-
     private static void selectSpinnerString(@NonNull Spinner spinner, @NonNull String val) {
         // selects position 0 when string is absent
         // cast to ArrayAdapter<String> is safe for SpinnerAdapter with strings
@@ -1106,9 +1133,9 @@ public class SDActivity extends AppCompatActivity {
     }
 
     private void setupSpinner(@NonNull Spinner spinner, int spinSelIndex) {
-        String key = spinnersMap.get(spinner.getId());
+        String key = prefsMap.get(spinner.getId());
         if (key == null) {
-            // id-key pair must be defined in spinnersMap
+            // id-key pair must be defined in prefsMap
             Toast.makeText(myActivity, "No key for " + getResources().getResourceEntryName(spinner.getId()), Toast.LENGTH_LONG).show();
             return;
         }
@@ -1125,23 +1152,10 @@ public class SDActivity extends AppCompatActivity {
         spinSel[spinSelIndex] = tn;
     }
 
-    final private static Map<Integer, String> checkboxesMap = new HashMap<>();
-
-    static {
-        checkboxesMap.put(R.id.usegpu, SDViewModel.prefsKeyGpu);
-        checkboxesMap.put(R.id.embeddchecker, SDViewModel.prefsKeyEmbed);
-        checkboxesMap.put(R.id.taesdchecker, SDViewModel.prefsKeyTaesd);
-        checkboxesMap.put(R.id.taesdXLchecker, SDViewModel.prefsKeyTaesdXL);
-        checkboxesMap.put(R.id.writecmdchecker, SDViewModel.prefsKeyCmd);
-        checkboxesMap.put(R.id.writelogchecker, SDViewModel.prefsKeyLog);
-        checkboxesMap.put(R.id.vaetiling, SDViewModel.prefsKeyVaeTiling);
-        checkboxesMap.put(R.id.convdirect, SDViewModel.prefsKeyConvDirect);
-    }
-
     private class DefCheckListener implements CompoundButton.OnCheckedChangeListener {
         @Override
         public void onCheckedChanged(CompoundButton compoundButton, boolean checked) {
-            String key = checkboxesMap.get(compoundButton.getId());
+            String key = prefsMap.get(compoundButton.getId());
             if (key != null)  // known CheckBox
                 vm.setPrefBoolean(key, checked);
         }
@@ -1188,9 +1202,9 @@ public class SDActivity extends AppCompatActivity {
     }
 
     private void setupCheckBox(CheckBox checkBox, boolean initValue, CompoundButton.OnCheckedChangeListener listener) {
-        String key = checkboxesMap.get(checkBox.getId());
+        String key = prefsMap.get(checkBox.getId());
         if (key == null) {
-            // id-key pair must be defined in checkboxesMap
+            // id-key pair must be defined in prefsMap
             Toast.makeText(myActivity, "No key for " + getResources().getResourceEntryName(checkBox.getId()), Toast.LENGTH_LONG).show();
             return;
         }
@@ -1204,23 +1218,6 @@ public class SDActivity extends AppCompatActivity {
         checkBox.post(() -> Choreographer.getInstance().postFrameCallback(frameTimeNanos -> checkBox.post(() -> checkBox.setOnCheckedChangeListener(listener))));
     }
 
-    final private static Map<Integer, String> editsMap = new HashMap<>();
-
-    static {
-        editsMap.put(R.id.stringprompt, SDViewModel.prefsKeyPrompt);
-        editsMap.put(R.id.stringnegprompt, SDViewModel.prefsKeyNegPrompt);
-        editsMap.put(R.id.stringopt, SDViewModel.prefsKeyOptions);
-        editsMap.put(R.id.stringt5xxl, SDViewModel.prefsKeyT5xxl);
-        editsMap.put(R.id.stringllm, SDViewModel.prefsKeyLlm);
-        editsMap.put(R.id.stringclip_l, SDViewModel.prefsKeyClip_l);
-        editsMap.put(R.id.stringvae, SDViewModel.prefsKeyVae);
-        editsMap.put(R.id.stringsteps, SDViewModel.prefsKeySteps);
-        editsMap.put(R.id.stringseed, SDViewModel.prefsKeySeed);
-        editsMap.put(R.id.stringwidth, SDViewModel.prefsKeyWidth);
-        editsMap.put(R.id.stringheight, SDViewModel.prefsKeyHeight);
-        editsMap.put(R.id.stringcfgscale, SDViewModel.prefsKeyCfgScale);
-    }
-
     @Override
     protected void onPause() {
         super.onPause();
@@ -1228,16 +1225,16 @@ public class SDActivity extends AppCompatActivity {
 
         // saving content with editFocusListener
         View v = getCurrentFocus();
-        if (v != null && editsMap.get(v.getId()) != null)  // known EditText
+        if (v != null && prefsMap.get(v.getId()) != null)  // known EditText
             v.clearFocus();
         vm.savePreferences();
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private void setupEditText(EditText editText) {
-        String key = editsMap.get(editText.getId());
+        String key = prefsMap.get(editText.getId());
         if (key == null) {
-            // id-key pair must be defined in editsMap
+            // id-key pair must be defined in prefsMap
             Toast.makeText(myActivity, "No key for " + getResources().getResourceEntryName(editText.getId()), Toast.LENGTH_LONG).show();
             return;
         }
@@ -1259,7 +1256,7 @@ public class SDActivity extends AppCompatActivity {
 
     final private View.OnFocusChangeListener editFocusListener = (v, hasFocus) -> {
         if (!hasFocus) {
-            String key = editsMap.get(v.getId());
+            String key = prefsMap.get(v.getId());
             if (key != null)  // known EditText
                 vm.setPrefString(key, ((EditText) v).getText().toString());
         }
@@ -1268,7 +1265,7 @@ public class SDActivity extends AppCompatActivity {
     protected void updEditAndPref(@NonNull EditText edit, @NonNull String text) {
         // setting EditText and saving to preferences
         edit.setText(text);
-        String key = editsMap.get(edit.getId());
+        String key = prefsMap.get(edit.getId());
         if (key != null) {
             vm.setPrefString(key, text);
         }
@@ -1276,15 +1273,15 @@ public class SDActivity extends AppCompatActivity {
 
     protected void updCheckBoxAndPref(@NonNull CheckBox checkBox, boolean checked) {
         checkBox.setChecked(checked);
-        String key = editsMap.get(checkBox.getId());
+        String key = prefsMap.get(checkBox.getId());
         if (key != null) {
             vm.setPrefBoolean(key, checked);
         }
     }
 
-    protected void updSpinnerCheckBoxAndPref(@NonNull Spinner spinner, String selected) {
+    protected void updSpinnerCheckBoxAndPref(@NonNull Spinner spinner, @NonNull String selected) {
         selectSpinnerString(spinner, selected);
-        String key = editsMap.get(spinner.getId());
+        String key = prefsMap.get(spinner.getId());
         if (key != null) {
             vm.setPrefString(key, selected);
         }
