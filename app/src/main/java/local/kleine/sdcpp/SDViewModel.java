@@ -9,6 +9,7 @@ import androidx.preference.PreferenceManager;
 import androidx.lifecycle.AndroidViewModel;
 
 import java.util.HashMap;
+import java.util.List;
 
 public class SDViewModel extends AndroidViewModel {
     // EditText
@@ -53,6 +54,22 @@ public class SDViewModel extends AndroidViewModel {
     private boolean prefsChanged = false;
     private Bitmap cached_image = null;
     public volatile boolean make_open = false;  // detailed settings are hidden in layout by default
+
+    public static final class ModelList {
+        List<String> fileList = null;
+        String taesdModel = null;
+        String taesdXLModel = null;
+        String helperPath = null;
+    }
+    public final void clearModelList() {
+        cachedModelList.taesdModel = null;
+        cachedModelList.taesdXLModel = null;
+        cachedModelList.helperPath = null;
+        cachedModelList.fileList.clear();
+        cachedModelList.fileList = null;
+        cachedModelList = null;
+    }
+    public ModelList cachedModelList = null;
 
     public SDViewModel (Application app) {
         super(app);
