@@ -75,8 +75,8 @@ public class SDActivity extends AppCompatActivity {
 
     // order should correspond spinSel[]
     private final static int
-            SPINSEL_MODEL     = 0,
-            SPINSEL_SAMPLER   = 1,
+            SPINSEL_MODEL = 0,
+            SPINSEL_SAMPLER = 1,
             SPINSEL_SCHEDULER = 2,
             SPINSEL_EXTENSION = 3,
             SPINSEL_QUANTIZER = 4;
@@ -584,6 +584,7 @@ public class SDActivity extends AppCompatActivity {
                     cmdline = cmdline.replaceAll("\\s+(?=-(?!\\d))", " \\\\\n\t");
                     // adding some pseudo args as extra info for later file usage in parseShellScript()
                     cmdline = cmdline.concat(" \n exit # --script ends here--");
+                    cmdline = cmdline.concat("\n\t--ext \"" + ext_spinner.getSelectedItem() + "\"");
                     cmdline = cmdline.concat(taesdchecker.isChecked() ? "\n\t--use-taesd" : "\n\t--no-taesd");
                     cmdline = cmdline.concat(taesdXLchecker.isChecked() ? "\n\t--use-taesdXL" : "\n\t--no-taesdXL");
                     cmdline = cmdline.concat(convdirectchecker.isChecked() ? "" : "\n\t--no-conv-direct");
@@ -1258,12 +1259,28 @@ public class SDActivity extends AppCompatActivity {
         }
     };
 
-    private void updEditAndPref(@NonNull EditText edit, @NonNull String text) {
+    protected void updEditAndPref(@NonNull EditText edit, @NonNull String text) {
         // setting EditText and saving to preferences
         edit.setText(text);
         String key = editsMap.get(edit.getId());
         if (key != null) {
             vm.setPrefString(key, text);
+        }
+    }
+
+    protected void updCheckBoxAndPref(@NonNull CheckBox checkBox, boolean checked) {
+        checkBox.setChecked(checked);
+        String key = editsMap.get(checkBox.getId());
+        if (key != null) {
+            vm.setPrefBoolean(key, checked);
+        }
+    }
+
+    protected void updSpinnerCheckBoxAndPref(@NonNull Spinner spinner, String selected) {
+        selectSpinnerString(spinner, selected);
+        String key = editsMap.get(spinner.getId());
+        if (key != null) {
+            vm.setPrefString(key, selected);
         }
     }
 

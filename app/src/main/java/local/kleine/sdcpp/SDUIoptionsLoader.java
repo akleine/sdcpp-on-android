@@ -45,6 +45,7 @@ public class SDUIoptionsLoader implements View.OnClickListener {
         optionsUIIdMap.put("--vae", R.id.stringvae);
         optionsUIIdMap.put("--llm", R.id.stringllm);
         optionsUIIdMap.put("--clip_l", R.id.stringclip_l);
+        optionsUIIdMap.put("--type", R.id.quant_spinner);
         //-- pseudo options for setting UI elements --
         optionsUIIdMap.put("--use-taesd", R.id.taesdchecker);
         optionsUIIdMap.put("--no-taesd", R.id.taesdchecker); // "--no-" == inversed
@@ -57,6 +58,8 @@ public class SDUIoptionsLoader implements View.OnClickListener {
         optionsUIIdMap.put("--use-embeddings", R.id.embeddchecker);
         optionsUIIdMap.put("--no-embeddings", R.id.embeddchecker);
         optionsUIIdMap.put("--extra-options", R.id.stringopt);
+        optionsUIIdMap.put("--ext", R.id.ext_spinner);
+        optionsUIIdMap.put("LD_LIBRARY_PATH=/vendor/lib64", R.id.usegpu);
         // different option but selection is made via the same spinner:
         optionsUIIdMap.put("--diffusion-model", R.id.model_spinner);
         //-- usual options for compatibilty with "foreign" scripts --
@@ -93,14 +96,12 @@ public class SDUIoptionsLoader implements View.OnClickListener {
         EditText llmEditor = sda.findViewById(R.id.stringllm);
         EditText vaeEditor = sda.findViewById(R.id.stringvae);
         EditText clip_lEditor = sda.findViewById(R.id.stringclip_l);
-        t5xxlEditor.requestFocus();
-        t5xxlEditor.setText(""); // empty file selector driven fields
-        llmEditor.requestFocus();
-        llmEditor.setText("");
-        vaeEditor.requestFocus();
-        vaeEditor.setText("");
-        clip_lEditor.requestFocus();
-        clip_lEditor.setText("");
+        CheckBox usegpu = sda.findViewById(R.id.usegpu);
+        usegpu.setChecked(false);
+        sda.updEditAndPref(t5xxlEditor, "");
+        sda.updEditAndPref(llmEditor, "");
+        sda.updEditAndPref(vaeEditor, "");
+        sda.updEditAndPref(clip_lEditor, "");
         String workPathPattern = Pattern.quote(sda.sdWorkPath + File.separator);  // used for some entries that are shortened
         List<String> tokens = tokenize(input);
         for (int i = 0; i < tokens.size(); i++) {
@@ -114,8 +115,7 @@ public class SDUIoptionsLoader implements View.OnClickListener {
                         if (v.equals(t5xxlEditor) || v.equals(llmEditor) || v.equals(vaeEditor) || v.equals(clip_lEditor)) {
                             optionValue = optionValue.replaceFirst(workPathPattern, "");
                         }
-                        v.requestFocus();
-                        ((EditText) v).setText(optionValue);
+                        sda.updEditAndPref((EditText) v, optionValue);
                     }
                 } else {
                     if (v instanceof Spinner) {
@@ -124,15 +124,13 @@ public class SDUIoptionsLoader implements View.OnClickListener {
                             if (v.equals(sda.findViewById(R.id.model_spinner))) {
                                 optionValue = optionValue.replaceFirst(workPathPattern, "");
                             }
-                            //noinspection unchecked
-                            ArrayAdapter<String> adapter = (ArrayAdapter<String>) ((Spinner) v).getAdapter();
-                            if (adapter.getPosition(optionValue) >= 0) {
-                                ((Spinner) v).setSelection(adapter.getPosition(optionValue));
-                            }
+                            sda.updSpinnerCheckBoxAndPref((Spinner) v, optionValue);
                         }
                     } else {
                         if (v instanceof CheckBox) {
-                            ((CheckBox) v).setChecked((!option.contains("--no-")));
+                            if (v.isEnabled()) {
+                                sda.updCheckBoxAndPref((CheckBox) v, !option.contains("--no-"));
+                            }
                         }
                     }
                 }
