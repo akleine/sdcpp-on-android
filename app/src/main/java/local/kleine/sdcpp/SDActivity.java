@@ -89,8 +89,7 @@ public class SDActivity extends AppCompatActivity {
             DEFAULT_QUANTIZER
     };
 
-    private String taesdModel, taesdXLModel;
-    private String sdProgramPath, helperPath, libPath, sdFileName; // Note: "sd" or "sd_cli" executable needs renaming because it is now located inside jniLibs
+    private String sdProgramPath, libPath, sdFileName; // Note: "sd" or "sd_cli" executable needs renaming because it is now located inside jniLibs
     private final static String libVendorPath = "/vendor/lib64";  // no support possible for 32 bit with openCL
     private final static String ChklibopenCL = "libchkopenCL.so";
     private final static String SDlibopenCL = "libsdopenCL.so";
@@ -125,9 +124,6 @@ public class SDActivity extends AppCompatActivity {
     // see @array/scheduler_entries
     private static final String SCHEDULER_DISCRETE = "discrete";
     private static final String SCHEDULER_SGM_UNIFORM = "sgm_uniform";
-
-    private List<String> fileList;
-
 
     public SDActivity() {
         super();
@@ -339,12 +335,15 @@ public class SDActivity extends AppCompatActivity {
         setupEditText(cfgscaleEditor);
 
         // fills taesdModel, taesdXLModel, helperPath
-        fileList = listExternalFiles(sdWorkPath);
+        if (vm.cachedModelList == null) {
+            vm.cachedModelList = new SDViewModel.ModelList();
+            vm.cachedModelList.fileList = listExternalFiles(sdWorkPath);
+        }
 
         // spinners
-        Collections.sort(fileList);
+        Collections.sort(vm.cachedModelList.fileList);
         model_spinner = findViewById(R.id.model_spinner);
-        ArrayAdapter<String> model_adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, fileList);
+        ArrayAdapter<String> model_adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, vm.cachedModelList.fileList);
         model_adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         model_spinner.setAdapter(model_adapter);
         setupSpinner(model_spinner, SPINSEL_MODEL);
@@ -419,15 +418,19 @@ public class SDActivity extends AppCompatActivity {
         setupCheckBox(writeLogChecker, true, onCheckedChangeListener);  // save log by default
 
         // textviews
-        TextView loraPathView = findViewById(R.id.lorapath);
-        loraPathView.setText(helperPath);  // filled by listFilesRecursively()
-        if (!taesdModel.isEmpty()) {  // filled by listFilesRecursively()
-            TextView taesdview = findViewById(R.id.taesdmodel);
-            taesdview.setText(taesdModel.substring(taesdModel.lastIndexOf('/') + 1) + "  (in lora path)");
-        }
-        if (!taesdXLModel.isEmpty()) {  // filled by listFilesRecursively()
-            TextView taesdXLview = findViewById(R.id.taesdXLmodel);
-            taesdXLview.setText(taesdXLModel.substring(taesdXLModel.lastIndexOf('/') + 1) + "  (in lora path)");
+        {
+            TextView loraPathView = findViewById(R.id.lorapath);
+            loraPathView.setText(vm.cachedModelList.helperPath);  // filled by listFilesRecursively()
+            String s = vm.cachedModelList.taesdModel;  // filled by listFilesRecursively()
+            if (!s.isEmpty()) {
+                TextView taesdview = findViewById(R.id.taesdmodel);
+                taesdview.setText(s.substring(s.lastIndexOf('/') + 1) + "  (in lora path)");
+            }
+            s = vm.cachedModelList.taesdXLModel;  // filled by listFilesRecursively()
+            if (!s.isEmpty()) {
+                TextView taesdXLview = findViewById(R.id.taesdXLmodel);
+                taesdXLview.setText(s.substring(s.lastIndexOf('/') + 1) + "  (in lora path)");
+            }
         }
 
         // buttons
@@ -445,10 +448,10 @@ public class SDActivity extends AppCompatActivity {
             String localOutputImagePath = sdWorkPath + "/output" + (System.currentTimeMillis() / 1000L) + spinSel[SPINSEL_EXTENSION];
             String taesdoption = "";
             if (taesdchecker.isChecked()) {
-                taesdoption = taesdModel;
+                taesdoption = vm.cachedModelList.taesdModel;
             }
             if (taesdXLchecker.isChecked()) {
-                taesdoption = taesdXLModel;
+                taesdoption = vm.cachedModelList.taesdXLModel;
             }
             /* 0 */
             ArrayList<String> arguments = new ArrayList<>(Arrays.asList("",
@@ -456,8 +459,8 @@ public class SDActivity extends AppCompatActivity {
                     /* 3 4 */           "-p", prompt,
                     /* 5 6 */           "-n", negative,
                     /* 7 8 */           "-o", localOutputImagePath,
-                    /* 9 10 */          "--lora-model-dir", helperPath,
-                    /* 11 12 */         "--embd-dir", embeddchecker.isChecked() ? helperPath : "",
+                    /* 9 10 */          "--lora-model-dir", vm.cachedModelList.helperPath,
+                    /* 11 12 */         "--embd-dir", embeddchecker.isChecked() ? vm.cachedModelList.helperPath : "",
                     /* 13 14 */         "--sampling-method", spinSel[SPINSEL_SAMPLER],
                     /* 15 16 */         "--taesd", taesdoption,
                     /* 17 18 */         "--cfg-scale", checkFloat(cfgscaleEditor.getText().toString(), "7.0"),
@@ -608,6 +611,8 @@ public class SDActivity extends AppCompatActivity {
 
             ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(wrapperView.getWindowToken(), 0);
             closeButton.setOnClickListener(cancelGenerationListener);
+
+            vm.clearModelList();
         });
 
         TextView spm = findViewById(R.id.stringpromptmsg);
@@ -622,9 +627,10 @@ public class SDActivity extends AppCompatActivity {
 
 //      /* uncomment this line for testing
         // overriding user choices when it's impossible to use old settings
-        if (fileList.isEmpty()) {
+        if (vm.cachedModelList.fileList.isEmpty()) {
             submitButton.setEnabled(false);
-            fileList.add("At first copy SD model file to this device.");
+            vm.cachedModelList.fileList.add("At first copy SD model file to this device.");
+            model_adapter.notifyDataSetChanged();
         }
         boolean canUseOpenCL = false;
         if (checkOpenCLdriver()) {
@@ -638,17 +644,17 @@ public class SDActivity extends AppCompatActivity {
                 }
             }
         }
-        if (taesdModel.isEmpty()) {
+        if (vm.cachedModelList.taesdModel.isEmpty()) {
             // override user choice if Taesd is not available anymore
             taesdchecker.setChecked(false);  // off state does not affect anything
             taesdchecker.setEnabled(false);
         }
-        if (taesdXLModel.isEmpty()) {
+        if (vm.cachedModelList.taesdXLModel.isEmpty()) {
             // override user choice if TaesdXL is not available anymore
             taesdXLchecker.setChecked(false);  // off state does not affect anything
             taesdXLchecker.setEnabled(false);
         }
-        if (helperPath.isEmpty()) {
+        if (vm.cachedModelList.helperPath.isEmpty()) {
             embeddchecker.setChecked(false);  // off state does not affect anything
             embeddchecker.setEnabled(false);
         }
@@ -936,7 +942,7 @@ public class SDActivity extends AppCompatActivity {
 
     @NonNull
     private List<String> listExternalFiles(String storagePath) {
-        taesdModel = taesdXLModel = helperPath = "";
+        vm.cachedModelList.taesdModel = vm.cachedModelList.taesdXLModel = vm.cachedModelList.helperPath = "";
         List<String> fileList = new ArrayList<>();
         File storageRoot = new File(storagePath);
         if (storageRoot.exists() && storageRoot.canRead()) {
@@ -959,12 +965,12 @@ public class SDActivity extends AppCompatActivity {
                                 fileName.endsWith(".pth") ||
                                 fileName.endsWith(".safetensors")) {
                             if (fileName.contains("taesdxl")) {
-                                taesdXLModel = file.getAbsolutePath();
+                                vm.cachedModelList.taesdXLModel = file.getAbsolutePath();
                             } else {
                                 if (fileName.contains("taesd")) {
-                                    taesdModel = file.getAbsolutePath();
+                                    vm.cachedModelList.taesdModel = file.getAbsolutePath();
                                 } else if (fileName.contains("lora")) {
-                                    helperPath = file.getParent();      // for LoRA and taesd etc
+                                    vm.cachedModelList.helperPath = file.getParent();      // for LoRA and taesd etc
                                 } else {
                                     if (file.length() > (500 * 1024 * 1024)) {
                                         fileList.add(file.getAbsolutePath().substring(sdWorkPath.length() + 1));
@@ -1035,7 +1041,7 @@ public class SDActivity extends AppCompatActivity {
         @Override
         public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
             if (parent.getId() == R.id.model_spinner) {
-                String model = (spinSel[SPINSEL_MODEL] = fileList.get(position))
+                String model = (spinSel[SPINSEL_MODEL] = vm.cachedModelList.fileList.get(position))
                         .toUpperCase();
                 // here follow some lazy checks for easy defaults - just for the moment
                 boolean isSDXS = model.contains("SDXS");
@@ -1054,7 +1060,7 @@ public class SDActivity extends AppCompatActivity {
                         || model.contains("XL")
                         || model.contains("SSD")
                         || model.contains("VEGA")) {
-                    if (!taesdXLModel.isEmpty()) {
+                    if (!vm.cachedModelList.taesdXLModel.isEmpty()) {
                         taesdXLchecker.setChecked(true);
                     }
                 }
