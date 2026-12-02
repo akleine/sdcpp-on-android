@@ -17,7 +17,7 @@
     <string name="field_gpu">"GPU</string>
     <string name="field_taesd">"use taesd</string>
     <string name="field_taesdXL">use taesdXL</string>
-    <string name="field_lorapath">lora path:</string>
+    <string name="field_lorapath">helper path for LoRA, TAE and embeddings:</string>
     <string name="field_widthXheight">WxH:</string>
     <string name="default_height">512</string>
     <string name="default_width">512</string>
