@@ -1294,20 +1294,17 @@ public class SDActivity extends AppCompatActivity {
             clickDetector = new GestureDetector(myActivity, new GestureDetector.SimpleOnGestureListener() {
                 @Override
                 public boolean onSingleTapConfirmed(@NonNull MotionEvent event) {
-                    int iconWidth;
                     Drawable[] ed = v.getCompoundDrawables();
                     if (ed[2] != null) {
                         // right side button
-                        iconWidth = ed[2].getBounds().width();
-                        if (event.getRawX() >= (v.getRight() - iconWidth - v.getPaddingEnd())) {
+                        if (event.getX() >= (v.getWidth() - v.getCompoundPaddingEnd() + v.getCompoundDrawablePadding())) {
                             myActivity.updEditAndPref(v, "");
                             v.performClick();
                             return true;
                         } else {
                             if (ed[0] != null) {
                                 // left side button
-                                iconWidth = ed[0].getBounds().width();
-                                if (event.getRawX() <= (v.getLeft() + iconWidth + v.getPaddingLeft())) {
+                                if (event.getX() <= (v.getCompoundPaddingStart() - v.getCompoundDrawablePadding())) {
                                     FileSelector.actionForFileSelector actionToBeExecuted = new action(myActivity, v, myActivity.sdWorkPath.length() + 1);
                                     FileSelector fsel = new FileSelector(myActivity, -1, ".safetensors|.gguf", "");
                                     fsel.recursiveFolderBrowser(new File(myActivity.sdWorkPath), actionToBeExecuted);
