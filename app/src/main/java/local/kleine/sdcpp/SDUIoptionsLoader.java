@@ -1,7 +1,7 @@
 package local.kleine.sdcpp;
 
+import android.os.Build;
 import android.view.View;
-import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.Spinner;
@@ -141,7 +141,17 @@ public class SDUIoptionsLoader implements View.OnClickListener {
     public class action implements FileSelector.actionForFileSelector {
         public void actOn(File selectedItem) {
             try (BufferedReader reader = new BufferedReader(new FileReader(selectedItem))) {
-                String cmdline = reader.lines().collect(Collectors.joining());
+                String cmdline;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    cmdline = reader.lines().collect(Collectors.joining());
+                } else { // API 23 (Android 6)
+                    StringBuilder result = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        result.append(line);
+                    }
+                    cmdline = result.toString();
+                }
                 parseShellScript(cmdline);
             } catch (IOException ignored) {
             }

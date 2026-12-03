@@ -65,6 +65,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 public class SDActivity extends AppCompatActivity {
     public static final int EXIT_CODE_DO_RESTART = 1001;
@@ -419,17 +420,19 @@ public class SDActivity extends AppCompatActivity {
 
         // textviews
         {
-            TextView loraPathView = findViewById(R.id.lorapath);
-            loraPathView.setText(vm.cachedModelList.helperPath);  // filled by listFilesRecursively()
+            TextView loraPathView = findViewById(R.id.helperpath);
+            String hp = vm.cachedModelList.helperPath;
+            hp = hp.replaceFirst(Pattern.quote(sdWorkPath + File.separator), "");
+            loraPathView.setText(hp);
             String s = vm.cachedModelList.taesdModel;  // filled by listFilesRecursively()
             if (!s.isEmpty()) {
                 TextView taesdview = findViewById(R.id.taesdmodel);
-                taesdview.setText(s.substring(s.lastIndexOf('/') + 1) + "  (in lora path)");
+                taesdview.setText(s.substring(s.lastIndexOf('/') + 1) + " " +getString(R.string.helper_path_txt));
             }
             s = vm.cachedModelList.taesdXLModel;  // filled by listFilesRecursively()
             if (!s.isEmpty()) {
                 TextView taesdXLview = findViewById(R.id.taesdXLmodel);
-                taesdXLview.setText(s.substring(s.lastIndexOf('/') + 1) + "  (in lora path)");
+                taesdXLview.setText(s.substring(s.lastIndexOf('/') + 1) + " " +getString(R.string.helper_path_txt));
             }
         }
 
@@ -1128,7 +1131,6 @@ public class SDActivity extends AppCompatActivity {
     private static void selectSpinnerString(@NonNull Spinner spinner, @NonNull String val) {
         // selects position 0 when string is absent
         // cast to ArrayAdapter<String> is safe for SpinnerAdapter with strings
-        //noinspection unchecked
         spinner.setSelection(max(0, ((ArrayAdapter<String>) spinner.getAdapter()).getPosition(val)));
     }
 

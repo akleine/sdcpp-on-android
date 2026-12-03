@@ -9,7 +9,7 @@
     <string name="field_negative">negative prompt:</string>
     <string name="default_negative">blurry</string>
     <string name="field_steps">steps:</string>
-    <string name="default_steps">18</string>
+    <string name="default_steps">1</string>
     <string name="field_seed">seed:</string>
     <string name="default_minus1">-1</string>
     <string name="field_modelfile">model:</string>
@@ -17,12 +17,12 @@
     <string name="field_gpu">"GPU</string>
     <string name="field_taesd">"use taesd</string>
     <string name="field_taesdXL">use taesdXL</string>
-    <string name="field_lorapath">helper path for LoRA, TAE and embeddings:</string>
+    <string name="field_lorapath">helper path for LoRA, TAE, embeddings:</string>
     <string name="field_widthXheight">WxH:</string>
     <string name="default_height">512</string>
     <string name="default_width">512</string>
     <string name="field_cfgs">cfg:</string>
-    <string name="default_cfg">7</string>
+    <string name="default_cfg">1</string>
     <string name="sampler">sampler:</string>
     <string name="scheduler">scheduler:</string>
     <string name="field_options">additional options:</string>
@@ -43,4 +43,5 @@
     <string name="vae">vae file:</string>
     <string name="llm">llm file:</string>
     <string name="clip_l">clip_l file:</string>
+    <string name="helper_path_txt">(in helper path)</string>
 </resources>
