@@ -22,12 +22,14 @@ class sdIOThread extends Thread implements Runnable {
     private boolean lastProgressBar = false;
 
     final public String outputImagePath;
+    final public int batchsize;
 
     final public ArrayList<String> outputArrayList = new ArrayList<>();
 
-    sdIOThread(SDActivity parent, List<String> arguments, String sdWorkPath, String sdLibraryPath, String sdTempFolder, String outputImage) {
+    sdIOThread(SDActivity parent, List<String> arguments, String sdWorkPath, String sdLibraryPath, String sdTempFolder, String outputImage, int batchsize) {
         myActivity = parent;
         outputImagePath = outputImage;
+        this.batchsize = batchsize;
         try {
             ProcessBuilder processBuilder = new ProcessBuilder(arguments);
             if (!sdLibraryPath.isEmpty()) {
@@ -56,7 +58,7 @@ class sdIOThread extends Thread implements Runnable {
             myActivity.addScreenDimmer();
             // process is probably null and processInfo() will not work,
             // therefore using sunFinished() to notify
-            myActivity.subFinished(0, myActivity.getString(R.string.can_not_run_sd_process) + emsg);
+            myActivity.subFinished(-1, myActivity.getString(R.string.can_not_run_sd_process) + emsg);
             myActivity.restoreScreenBrightness();
         }
     }
@@ -154,14 +156,14 @@ class sdIOThread extends Thread implements Runnable {
                     }
                     wasNotInterrupted = true;
                 } else {
-                    myActivity.subFinished(0, "cancelled");
+                    myActivity.subFinished(-1, "cancelled");
                     makeDelay();
                 }
             } catch (java.io.IOException e) {
-                myActivity.subFinished(0, "cancelled");
+                myActivity.subFinished(-1, "cancelled");
                 makeDelay();
             } catch (Exception e) {
-                myActivity.subFinished(0, "exception during SD execution: " + e.getMessage());
+                myActivity.subFinished(-1, "exception during SD execution: " + e.getMessage());
             } finally {
                 // zero process to indicate that it was stopped / finished
                 processDestroy();
