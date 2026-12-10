@@ -296,12 +296,14 @@ public class SDActivity extends AppCompatActivity {
             // SD.cpp is launched or was finished, displaying the log
             wrapperView.setVisibility(View.GONE);
             addScreenDimmer();
-            if (sd_thread.process != null)
-                lockScreenOn();  // still running, prevent sleeping
-            sd_thread.updateActivity((SDActivity) myActivity);
-            if (displayResultImageFile(sd_thread.outputImagePath, sd_thread.batchsize)) {
-                imageOutputView.setVisibility(View.VISIBLE);
+            if (sd_thread.process != null) {  // still running, prevent sleeping
+                lockScreenOn();
+            } else {  // process finished generation, trying to decode
+                if (displayResultImageFile(sd_thread.outputImagePath, sd_thread.batchsize)) {
+                    imageOutputView.setVisibility(View.VISIBLE);
+                }
             }
+            sd_thread.updateActivity((SDActivity) myActivity);
             closeButton.setOnClickListener(cancelGenerationListener);
             return;
         }
