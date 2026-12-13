@@ -82,15 +82,18 @@ class sdIOThread extends Thread implements Runnable {
     }
 
     private boolean updateLog(final String msg) {
-        final String clearToEOL = "\u001B[K";
-        String text = msg;
-        if (text.contains(clearToEOL)) {
-            text = text.replace(clearToEOL, "");
-        }
+        //final String clearToEOL = "\u001B[K";
+        // https://github.com/leejet/stable-diffusion.cpp/pull/2535
+        // https://ecma-international.org/wp-content/uploads/ECMA-48_5th_edition_june_1991.pdf
+        // ECMA-48 #5.4:          1b,   5b,30-3f,20-2f,40-7e
+        final String anyEscape = "\u001B\\[[0-?]*[ -/]*[@-~]";
+        // #8.3.41 erase in line
+        final String clearLine = "\u001B[2K";
+        String text = msg.replaceAll(anyEscape, "");
         if (lastMsg.equals(text)) {
             return false;  // nothing changed
         }
-        boolean isProgressBar = text.startsWith("  |");
+        boolean isProgressBar = text.startsWith("  |") || msg.contains(clearLine);
 // Synchronization takes ~8 times more microseconds (300 => 2400 per output line)
 // and needed only if ConcurrentModificationException
 // or IndexOutOfBoundsException exceptions occur.
