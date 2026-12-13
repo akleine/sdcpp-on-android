@@ -45,6 +45,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.Spinner;
+import android.widget.SpinnerAdapter;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -1201,7 +1202,10 @@ public class SDActivity extends AppCompatActivity {
 
     private static void selectSpinnerString(@NonNull Spinner spinner, @NonNull String val) {
         // selects position 0 when string is absent
-        // cast to ArrayAdapter<String> is safe for SpinnerAdapter with strings
+        // ArrayAdapter<String> is checked during Spinner initialization and is safe:
+        // incompatible types (Integer / SpannedString) will not throw exception,
+        // (but item will not be found)
+        //noinspection unchecked
         spinner.setSelection(max(0, ((ArrayAdapter<String>) spinner.getAdapter()).getPosition(val)));
     }
 
@@ -1212,17 +1216,34 @@ public class SDActivity extends AppCompatActivity {
             Toast.makeText(myActivity, "No key for " + getResources().getResourceEntryName(spinner.getId()), Toast.LENGTH_LONG).show();
             return;
         }
-        Object item = spinner.getSelectedItem();
-        String to = item == null ? "" : item.toString();
-        String tn = vm.getPrefString(key, to);
-        if (!tn.equals(to)) {
-            selectSpinnerString(spinner, tn);
+        // checking that Spinner has String-only items
+        // other types will not be found by value
+        SpinnerAdapter a = spinner.getAdapter();
+        boolean v = a != null;
+        if (v) {
+            int m = a.getCount();
+            for (int i = 0; i < m; i++) {
+                if (!(spinner.getItemAtPosition(i) instanceof String)) {
+                    v = false;
+                    break;
+                }
+            }
         }
-        // Setting a listener after selection was completed to not modify other settings.
-        // The spinner listener will be called after repaint, therefore delaying for 1 screen frame
-        spinner.post(() -> Choreographer.getInstance().postFrameCallback(frameTimeNanos -> spinner.post(() -> spinner.setOnItemSelectedListener(spinnerListener))));
-        // initializing the selected value in spinner selection cache manually
-        spinSel[spinSelIndex] = tn;
+        if (v) {
+            Object item = spinner.getSelectedItem();
+            String to = item == null ? "" : item.toString();
+            String tn = vm.getPrefString(key, to);
+            if (!tn.equals(to)) {
+                selectSpinnerString(spinner, tn);
+            }
+            // Setting a listener after selection was completed to not modify other settings.
+            // The spinner listener will be called after repaint, therefore delaying for 1 screen frame
+            spinner.post(() -> Choreographer.getInstance().postFrameCallback(frameTimeNanos -> spinner.post(() -> spinner.setOnItemSelectedListener(spinnerListener))));
+            // initializing the selected value in spinner selection cache manually
+            spinSel[spinSelIndex] = tn;
+        } else {
+            Toast.makeText(myActivity, "Error: " + myActivity.getResources().getResourceEntryName(spinner.getId()) + " has non-<String> items or is empty", Toast.LENGTH_LONG).show();
+        }
     }
 
     private class DefCheckListener implements CompoundButton.OnCheckedChangeListener {
