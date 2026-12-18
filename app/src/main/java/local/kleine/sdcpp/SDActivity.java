@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.Matrix;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -52,8 +53,10 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import java.io.BufferedWriter;
@@ -75,6 +78,9 @@ public class SDActivity extends AppCompatActivity {
     private ArrayList<String> logList = null;
     private static sdIOThread sd_thread = null;
     private final Activity myActivity;
+    private LinearLayout rootLayout;
+    private View mDecor;
+    private Window mWindow;
 
     // order should correspond spinSel[]
     private final static int
@@ -270,7 +276,7 @@ public class SDActivity extends AppCompatActivity {
 
     private void setupLogWindow() {
         // setup, common for settings and log/result views
-        androidx.appcompat.app.ActionBar ab = getSupportActionBar();
+        ActionBar ab = getSupportActionBar();
         if (ab != null) {
             ab.hide();                                                      // request all visible space available
         }
@@ -288,6 +294,55 @@ public class SDActivity extends AppCompatActivity {
         coverView = findViewById(R.id.coverView);
         closeButton = findViewById(R.id.closeButton);
         wrapperView = findViewById(R.id.wrapperView);
+        rootLayout = findViewById(R.id.root_layout);
+
+        mWindow = getWindow();  // we have single window, except dialogs
+        mDecor = mWindow.getDecorView();  // for main window ui flags
+
+        // setting insets listener before adjusting insets
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {  // Android 11+
+            rootLayout.setOnApplyWindowInsetsListener((@NonNull View v, @NonNull WindowInsets insets) -> {
+                Insets i = insets.getInsets(FULLSCREEN_INSETS_MASK |
+                        (sd_thread == null ? WindowInsets.Type.ime() : 0)  // keyboard should not cover text fields
+                );
+                rootLayout.setPadding(i.left,
+                        insets.isVisible(WindowInsets.Type.statusBars()) | insets.isVisible(WindowInsets.Type.navigationBars())
+                                ? i.top : 0,
+                        i.right,
+                        i.bottom);
+                return WindowInsets.CONSUMED;
+            });
+        } else {  // Android 6...10
+            rootLayout.setOnApplyWindowInsetsListener((@NonNull View v, @NonNull WindowInsets insets) -> {
+                rootLayout.setPadding(insets.getStableInsetLeft(),
+                        (mDecor.getSystemUiVisibility() & FULLSCREEN_FLAGS_MASK) != 0
+                                ? 0 : insets.getStableInsetTop(),
+                        insets.getStableInsetRight(),
+                        insets.getStableInsetBottom());
+                WindowInsets i = WindowInsetsCompat.CONSUMED.toWindowInsets();
+                return i != null ? i : insets.consumeSystemWindowInsets();
+            });
+        }
+        // setting edge-to-edge permanently, on Android 15+ is no-op
+        rootLayout.post(() -> {  // running in post() to make sure that window is attached
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {  // Android 9+ supports cutouts
+                WindowManager.LayoutParams lp = mWindow.getAttributes();
+                lp.layoutInDisplayCutoutMode = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ?  // Android 11+
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS :
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                mWindow.setAttributes(lp);
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {  // 11+
+                mWindow.setDecorFitsSystemWindows(false);
+                WindowInsetsController c = mWindow.getInsetsController();
+                if (c != null) {
+                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);  // enabling navibar auto-dismiss
+                }
+            } else {  // 6...10
+                mDecor.setSystemUiVisibility(mDecor.getSystemUiVisibility()
+                        | EDGE_TO_EDGE_FLAGS | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+            }
+        });
     }
 
     @SuppressLint("SetTextI18n")
@@ -295,6 +350,7 @@ public class SDActivity extends AppCompatActivity {
         setupLogWindow();
         if (sd_thread != null) {
             // SD.cpp is launched or was finished, displaying the log
+            mWindow.setStatusBarColor(Color.BLACK);  // prevents statusbar flash
             wrapperView.setVisibility(View.GONE);
             addScreenDimmer();
             if (sd_thread.process != null) {  // still running, prevent sleeping
@@ -443,6 +499,7 @@ public class SDActivity extends AppCompatActivity {
         fileSelectButton.setOnClickListener(new SDUIoptionsLoader());
         Button submitButton = findViewById(R.id.submitButton);
         submitButton.setOnClickListener(v -> {
+            mWindow.setStatusBarColor(Color.BLACK);  // prevents statusbar flash
             wrapperView.setVisibility(View.GONE);
             vm.savePreferences();
             String prompt = promptEditor.getText().toString();
@@ -604,7 +661,7 @@ public class SDActivity extends AppCompatActivity {
             sd_thread = new sdIOThread((SDActivity) myActivity, arguments, sdWorkPath, libPath, tempFolderPath, localOutputImagePath, batchsize);
             sd_thread.start();
 
-            ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(wrapperView.getWindowToken(), 0);
+            ((InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(rootLayout.getWindowToken(), 0);
             closeButton.setOnClickListener(cancelGenerationListener);
 
             vm.clearModelList();
@@ -805,81 +862,73 @@ public class SDActivity extends AppCompatActivity {
         });
     }
 
+    private static final int FULLSCREEN_FLAGS_MASK =
+            View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN;
+
+    private static final int EDGE_TO_EDGE_FLAGS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+
+    private static final int FULLSCREEN_INSETS_MASK = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ?
+            WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars() : 0;
+
     private void hideDecor(Window w, boolean h) {
-        if (h) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {  // Android 9+ supports cutouts
-                WindowManager.LayoutParams lp = w.getAttributes();
-                lp.layoutInDisplayCutoutMode = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ?  // Android 11+
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS :
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                w.setAttributes(lp);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {  // Android 12+ because of BEHAVIOR_DEFAULT
-                w.setDecorFitsSystemWindows(false);
-                WindowInsetsController c = w.getInsetsController();
-                if (c != null) {
-                    c.hide(WindowInsets.Type.statusBars() |
-                            WindowInsets.Type.navigationBars());
-                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        if (isFinishing() || isDestroyed()) {
+            return;  // calling a detached Window will crash
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {  // Android 11+
+            WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                if (h) {  // hiding bars
+                    c.hide(FULLSCREEN_INSETS_MASK);
+                } else {  // displaying bars
+                    c.show(FULLSCREEN_INSETS_MASK);
                 }
+            }
+        } else {  // Android 5...10
+            int f = mDecor.getSystemUiVisibility() | EDGE_TO_EDGE_FLAGS;
+            mDecor.setSystemUiVisibility(f);  // temporarily disabling layout recalculations
+            if (h) {
+                mDecor.setSystemUiVisibility(f |= FULLSCREEN_FLAGS_MASK);  // hidibg bars
             } else {
-                View d = w.getDecorView();
-                d.setSystemUiVisibility(
-                        d.getSystemUiVisibility()
-                                | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                                | View.SYSTEM_UI_FLAG_FULLSCREEN
-                                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                );
+                mDecor.setSystemUiVisibility(f &= ~FULLSCREEN_FLAGS_MASK);  // displaying bars
             }
-        } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {  // Android 9+ supports cutouts
-                WindowManager.LayoutParams lp = w.getAttributes();
-                lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
-                w.setAttributes(lp);
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {  // Android 12+ because of BEHAVIOR_DEFAULT
-                w.setDecorFitsSystemWindows(true);
-                WindowInsetsController c = w.getInsetsController();
-                if (c != null) {
-                    c.show(WindowInsets.Type.statusBars() |
-                            WindowInsets.Type.navigationBars());
-                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_DEFAULT);
-                }
-            } else {
-                View d = w.getDecorView();
-                d.setSystemUiVisibility(
-                        d.getSystemUiVisibility() & ~(
-                                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                                        | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                                        | View.SYSTEM_UI_FLAG_FULLSCREEN
-                                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                        )
-                );
-            }
+            mDecor.setSystemUiVisibility(f & ~EDGE_TO_EDGE_FLAGS);  // recalculating layout
         }
     }
 
     public void lockScreenOn() {
         runOnUiThread(() -> {
-            Window viewWindow = getWindow();
-            viewWindow.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            WindowManager.LayoutParams lp = viewWindow.getAttributes();
+            if (isFinishing() || isDestroyed()) {
+                return;  // calling a detached Window will crash
+            }
+            mWindow.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            WindowManager.LayoutParams lp = mWindow.getAttributes();
             lp.screenBrightness = 0.0f;
-            viewWindow.setAttributes(lp);
+            mWindow.setAttributes(lp);
         });
     }
 
     @SuppressLint("ClickableViewAccessibility")
     public void addScreenDimmer() {
         runOnUiThread(() -> {
-            Window viewWindow = getWindow();
-            viewWindow.setNavigationBarColor(Color.BLACK);
-            viewWindow.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+            if (isFinishing() || isDestroyed()) {
+                return;  // calling a detached Window will crash
+            }
+            // dimming windows
+            mWindow.setStatusBarColor(Color.BLACK);
+            mWindow.setNavigationBarColor(Color.BLACK);
+            mWindow.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
+            // adjusting color of statusbar text
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {  // 11+
+                WindowInsetsController c = mWindow.getInsetsController();
+                if (c != null) {
+                    c.setSystemBarsAppearance(0, WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+                }
+            } else {  // 6...10
+                mDecor.setSystemUiVisibility(mDecor.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+            }
+            // buttons setup
             coverView.setAlpha(0.0f);
             closeButton.setVisibility(View.VISIBLE);
             GestureDetector gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
@@ -895,7 +944,7 @@ public class SDActivity extends AppCompatActivity {
                 public boolean onDoubleTap(@NonNull MotionEvent e) {
                     boolean v = closeButton.getVisibility() == View.VISIBLE;
                     closeButton.setVisibility(v ? View.GONE : View.VISIBLE);
-                    hideDecor(viewWindow, v);
+                    hideDecor(mWindow, v);
                     return true;
                 }
 
@@ -924,11 +973,13 @@ public class SDActivity extends AppCompatActivity {
 
     public void restoreScreenBrightness() {
         runOnUiThread(() -> {
-            Window viewWindow = getWindow();
-            viewWindow.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-            WindowManager.LayoutParams lp = viewWindow.getAttributes();
+            if (isFinishing() || isDestroyed()) {
+                return;  // calling a detached Window will crash
+            }
+            mWindow.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            WindowManager.LayoutParams lp = mWindow.getAttributes();
             lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
-            viewWindow.setAttributes(lp);
+            mWindow.setAttributes(lp);
         });
     }
 
