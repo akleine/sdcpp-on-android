@@ -323,7 +323,6 @@ public class SDActivity extends AppCompatActivity {
                 return i != null ? i : insets.consumeSystemWindowInsets();
             });
         }
-        // setting edge-to-edge permanently, on Android 15+ is no-op
         rootLayout.post(() -> {  // running in post() to make sure that window is attached
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {  // Android 9+ supports cutouts
                 WindowManager.LayoutParams lp = mWindow.getAttributes();
@@ -333,14 +332,14 @@ public class SDActivity extends AppCompatActivity {
                 mWindow.setAttributes(lp);
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {  // 11+
-                mWindow.setDecorFitsSystemWindows(false);
+                mWindow.setDecorFitsSystemWindows(false);  // edge-to-edge, on Android 15+ is a no-op
                 WindowInsetsController c = mWindow.getInsetsController();
                 if (c != null) {
                     c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);  // enabling navibar auto-dismiss
                 }
             } else {  // 6...10
                 mDecor.setSystemUiVisibility(mDecor.getSystemUiVisibility()
-                        | EDGE_TO_EDGE_FLAGS | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+                        | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
             }
         });
     }
@@ -827,6 +826,9 @@ public class SDActivity extends AppCompatActivity {
 
     public void subFinished(int exitcode, final String msg) {
         runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;  // avoid IllegalStateException in imageOutputView
+            }
             final sdIOThread thread = sd_thread;  // creating a local copy to avoid race condition
             if(thread != null) {  // when subFinished() is called from sdIOThread constructor, sd_thread field should still be null
                 if (vm.getPrefBoolean(SDViewModel.prefsKeyLog, true)) {
@@ -865,10 +867,6 @@ public class SDActivity extends AppCompatActivity {
     private static final int FULLSCREEN_FLAGS_MASK =
             View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN;
 
-    private static final int EDGE_TO_EDGE_FLAGS = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-            | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-            | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-
     private static final int FULLSCREEN_INSETS_MASK = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R ?
             WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars() : 0;
 
@@ -886,14 +884,12 @@ public class SDActivity extends AppCompatActivity {
                 }
             }
         } else {  // Android 5...10
-            int f = mDecor.getSystemUiVisibility() | EDGE_TO_EDGE_FLAGS;
-            mDecor.setSystemUiVisibility(f);  // temporarily disabling layout recalculations
+            int f = mDecor.getSystemUiVisibility();
             if (h) {
-                mDecor.setSystemUiVisibility(f |= FULLSCREEN_FLAGS_MASK);  // hidibg bars
+                mDecor.setSystemUiVisibility(f | FULLSCREEN_FLAGS_MASK);  // hidibg bars
             } else {
-                mDecor.setSystemUiVisibility(f &= ~FULLSCREEN_FLAGS_MASK);  // displaying bars
+                mDecor.setSystemUiVisibility(f & ~FULLSCREEN_FLAGS_MASK);  // displaying bars
             }
-            mDecor.setSystemUiVisibility(f & ~EDGE_TO_EDGE_FLAGS);  // recalculating layout
         }
     }
 
@@ -929,7 +925,6 @@ public class SDActivity extends AppCompatActivity {
                 mDecor.setSystemUiVisibility(mDecor.getSystemUiVisibility() & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
             }
             // buttons setup
-            coverView.setAlpha(0.0f);
             closeButton.setVisibility(View.VISIBLE);
             GestureDetector gestureDetector = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
                 @Override
@@ -963,6 +958,7 @@ public class SDActivity extends AppCompatActivity {
                     return false;
                 }
             });
+            coverView.setAlpha(0.0f);
             coverView.setOnTouchListener((View v, MotionEvent e) -> {
                 gestureDetector.onTouchEvent(e);
                 return sdLogView.dispatchTouchEvent(e);
