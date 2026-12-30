@@ -830,10 +830,11 @@ public class SDActivity extends AppCompatActivity {
                 return;  // avoid IllegalStateException in imageOutputView
             }
             final sdIOThread thread = sd_thread;  // creating a local copy to avoid race condition
-            if(thread != null) {  // when subFinished() is called from sdIOThread constructor, sd_thread field should still be null
+            if (thread != null) {  // when subFinished() is called from sdIOThread constructor, sd_thread field should still be null
                 if (vm.getPrefBoolean(SDViewModel.prefsKeyLog, true)) {
                     StringBuilder sb = new StringBuilder();
-                    for (String line : thread.outputArrayList)
+                    ArrayList<String> alcopy = (ArrayList<String>) thread.outputArrayList.clone();
+                    for (String line : alcopy)
                         sb.append(line).append("\n");
                     String alllog = sb.toString();
                     try {
