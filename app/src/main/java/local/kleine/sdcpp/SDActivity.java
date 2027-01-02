@@ -613,8 +613,7 @@ public class SDActivity extends AppCompatActivity {
             }
             if (!args[0].isEmpty()) arguments.addAll(Arrays.asList(args));
             if (writeCmdlineChecker.isChecked()) {
-                try {
-                    BufferedWriter writer = new BufferedWriter(new FileWriter(localOutputImagePath + ".sh"));
+                try (BufferedWriter writer = new BufferedWriter(new FileWriter(localOutputImagePath + ".sh"))) {
                     args = arguments.toArray(args).clone();  // always expanded
                     if (libPath.contains(libVendorPath)) {
                         args[0] = "LD_LIBRARY_PATH=" + libVendorPath + " sd-cli";
@@ -645,7 +644,6 @@ public class SDActivity extends AppCompatActivity {
                     cmdline = cmdline.concat(embeddchecker.isChecked() ? "" : "\n\t--no-embeddings");
                     cmdline = cmdline.concat("\n\t--extra-options \"" + optionsEditor.getText().toString()) + "\"";
                     writer.write(cmdline);
-                    writer.close();
                 } catch (IOException e) {
                     Toast.makeText(myActivity, "Error writing cmdfile", Toast.LENGTH_SHORT).show();
                 }
@@ -835,10 +833,8 @@ public class SDActivity extends AppCompatActivity {
                     for (String line : thread.outputArrayList)
                         sb.append(line).append("\n");
                     String alllog = sb.toString();
-                    try {
-                        BufferedWriter writer = new BufferedWriter(new FileWriter(thread.outputImagePath + ".log.txt"));
+                    try (BufferedWriter writer = new BufferedWriter(new FileWriter(thread.outputImagePath + ".log.txt"))) {
                         writer.write(alllog);
-                        writer.close();
                     } catch (IOException e) {
                         Toast.makeText(myActivity, "Error writing logfile", Toast.LENGTH_SHORT).show();
                     }
