@@ -1495,7 +1495,7 @@ public class SDActivity extends AppCompatActivity {
             // handling single arguments
             for (int i = 0; i < o.length; i++) {
                 String ca = o[i];
-                if (ca.startsWith("\"") && ca.endsWith("\"")) {
+                if (ca.length() > 1 && ca.startsWith("\"") && ca.endsWith("\"")) {
                     o[i] = ca.substring(1, ca.length() - 1);  // all arguments must be passed unquoted
                 }
             }
