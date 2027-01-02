@@ -284,6 +284,14 @@ public class SDActivity extends AppCompatActivity {
         // not needed, rotations are handled
         //setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED); // needed for sd log output
 
+        mWindow = getWindow();  // we have single window, except dialogs
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {  // Android 9+ supports cutouts, adjusting before setContentView() to avoid layout jumping
+            WindowManager.LayoutParams lp = mWindow.getAttributes();
+            lp.layoutInDisplayCutoutMode = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ?  // Android 11+
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS :
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            mWindow.setAttributes(lp);
+        }
         setContentView(R.layout.activity_main);
         sdLogView = findViewById(R.id.sdLogView);
         logList = (sd_thread == null) ? new ArrayList<>()
@@ -295,8 +303,6 @@ public class SDActivity extends AppCompatActivity {
         closeButton = findViewById(R.id.closeButton);
         wrapperView = findViewById(R.id.wrapperView);
         rootLayout = findViewById(R.id.root_layout);
-
-        mWindow = getWindow();  // we have single window, except dialogs
         mDecor = mWindow.getDecorView();  // for main window ui flags
 
         // setting insets listener before adjusting insets
@@ -324,13 +330,6 @@ public class SDActivity extends AppCompatActivity {
             });
         }
         rootLayout.post(() -> {  // running in post() to make sure that window is attached
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {  // Android 9+ supports cutouts
-                WindowManager.LayoutParams lp = mWindow.getAttributes();
-                lp.layoutInDisplayCutoutMode = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ?  // Android 11+
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS :
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                mWindow.setAttributes(lp);
-            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {  // 11+
                 mWindow.setDecorFitsSystemWindows(false);  // edge-to-edge, on Android 15+ is a no-op
                 WindowInsetsController c = mWindow.getInsetsController();
@@ -614,8 +613,7 @@ public class SDActivity extends AppCompatActivity {
             }
             if (!args[0].isEmpty()) arguments.addAll(Arrays.asList(args));
             if (writeCmdlineChecker.isChecked()) {
-                try {
-                    BufferedWriter writer = new BufferedWriter(new FileWriter(localOutputImagePath + ".sh"));
+                try (BufferedWriter writer = new BufferedWriter(new FileWriter(localOutputImagePath + ".sh"))) {
                     args = arguments.toArray(args).clone();  // always expanded
                     if (libPath.contains(libVendorPath)) {
                         args[0] = "LD_LIBRARY_PATH=" + libVendorPath + " sd-cli";
@@ -646,7 +644,6 @@ public class SDActivity extends AppCompatActivity {
                     cmdline = cmdline.concat(embeddchecker.isChecked() ? "" : "\n\t--no-embeddings");
                     cmdline = cmdline.concat("\n\t--extra-options \"" + optionsEditor.getText().toString()) + "\"";
                     writer.write(cmdline);
-                    writer.close();
                 } catch (IOException e) {
                     Toast.makeText(myActivity, "Error writing cmdfile", Toast.LENGTH_SHORT).show();
                 }
@@ -836,10 +833,8 @@ public class SDActivity extends AppCompatActivity {
                     for (String line : thread.outputArrayList)
                         sb.append(line).append("\n");
                     String alllog = sb.toString();
-                    try {
-                        BufferedWriter writer = new BufferedWriter(new FileWriter(thread.outputImagePath + ".log.txt"));
+                    try (BufferedWriter writer = new BufferedWriter(new FileWriter(thread.outputImagePath + ".log.txt"))) {
                         writer.write(alllog);
-                        writer.close();
                     } catch (IOException e) {
                         Toast.makeText(myActivity, "Error writing logfile", Toast.LENGTH_SHORT).show();
                     }
@@ -1500,7 +1495,7 @@ public class SDActivity extends AppCompatActivity {
             // handling single arguments
             for (int i = 0; i < o.length; i++) {
                 String ca = o[i];
-                if (ca.startsWith("\"") && ca.endsWith("\"")) {
+                if (ca.length() > 1 && ca.startsWith("\"") && ca.endsWith("\"")) {
                     o[i] = ca.substring(1, ca.length() - 1);  // all arguments must be passed unquoted
                 }
             }
