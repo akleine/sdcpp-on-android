@@ -284,6 +284,14 @@ public class SDActivity extends AppCompatActivity {
         // not needed, rotations are handled
         //setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED); // needed for sd log output
 
+        mWindow = getWindow();  // we have single window, except dialogs
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {  // Android 9+ supports cutouts, adjusting before setContentView() to avoid layout jumping
+            WindowManager.LayoutParams lp = mWindow.getAttributes();
+            lp.layoutInDisplayCutoutMode = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ?  // Android 11+
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS :
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            mWindow.setAttributes(lp);
+        }
         setContentView(R.layout.activity_main);
         sdLogView = findViewById(R.id.sdLogView);
         logList = (sd_thread == null) ? new ArrayList<>()
@@ -295,8 +303,6 @@ public class SDActivity extends AppCompatActivity {
         closeButton = findViewById(R.id.closeButton);
         wrapperView = findViewById(R.id.wrapperView);
         rootLayout = findViewById(R.id.root_layout);
-
-        mWindow = getWindow();  // we have single window, except dialogs
         mDecor = mWindow.getDecorView();  // for main window ui flags
 
         // setting insets listener before adjusting insets
@@ -324,13 +330,6 @@ public class SDActivity extends AppCompatActivity {
             });
         }
         rootLayout.post(() -> {  // running in post() to make sure that window is attached
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {  // Android 9+ supports cutouts
-                WindowManager.LayoutParams lp = mWindow.getAttributes();
-                lp.layoutInDisplayCutoutMode = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) ?  // Android 11+
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS :
-                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                mWindow.setAttributes(lp);
-            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {  // 11+
                 mWindow.setDecorFitsSystemWindows(false);  // edge-to-edge, on Android 15+ is a no-op
                 WindowInsetsController c = mWindow.getInsetsController();
