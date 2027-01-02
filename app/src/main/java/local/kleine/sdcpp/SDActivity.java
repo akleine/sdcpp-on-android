@@ -833,8 +833,7 @@ public class SDActivity extends AppCompatActivity {
             if (thread != null) {  // when subFinished() is called from sdIOThread constructor, sd_thread field should still be null
                 if (vm.getPrefBoolean(SDViewModel.prefsKeyLog, true)) {
                     StringBuilder sb = new StringBuilder();
-                    ArrayList<String> alcopy = (ArrayList<String>) thread.outputArrayList.clone();
-                    for (String line : alcopy)
+                    for (String line : thread.outputArrayList)
                         sb.append(line).append("\n");
                     String alllog = sb.toString();
                     try {

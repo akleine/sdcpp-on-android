@@ -150,12 +150,12 @@ class sdIOThread extends Thread implements Runnable {
                     if (exitCode != 0) {
                         myActivity.subFinished(exitCode, "");
                     } else {
-                        int t = Math.max(0, (int)((System.currentTimeMillis() - t0) / 1000));
+                        int t = Math.max(0, (int) ((System.currentTimeMillis() - t0) / 1000));
                         String msg = (t < 60) ? String.format(Locale.getDefault(), "%d seconds taken", t)
                                 : (t < 3600) ? String.format(Locale.getDefault(), "%d min %02d sec taken", t / 60, t % 60)
                                 : String.format(Locale.getDefault(), "%dh %02dm %02ds taken", t / 3600, (t / 60) % 60, t % 60);
-                        myActivity.subFinished(exitCode, msg);
                         debugMsg(msg);
+                        myActivity.subFinished(exitCode, msg);
                     }
                     wasNotInterrupted = true;
                 } else {
